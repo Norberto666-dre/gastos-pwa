@@ -40,6 +40,7 @@ interface FinanceContextValue {
   isHydrated: boolean;
   addTransaction: (input: NewTransactionInput) => AddTransactionResult;
   deleteTransaction: (id: string) => void;
+  clearTransactions: () => void;
   updateBudget: (newBudget: number) => UpdateBudgetResult;
   resetAlert: () => void;
 }
@@ -187,6 +188,23 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     [commit, showToast],
   );
 
+  const clearTransactions = useCallback(() => {
+    const previousState = stateRef.current;
+
+    if (previousState.transactions.length === 0) {
+      showToast("Todavía no hay movimientos que borrar", "info");
+
+      return;
+    }
+
+    commit({
+      ...previousState,
+      transactions: [],
+      alertedThreshold: false,
+    });
+    showToast("Historial borrado de este dispositivo", "danger");
+  }, [commit, showToast]);
+
   const updateBudget = useCallback(
     (newBudget: number): UpdateBudgetResult => {
       if (!Number.isFinite(newBudget) || newBudget < 0) {
@@ -250,6 +268,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       isHydrated,
       addTransaction,
       deleteTransaction,
+      clearTransactions,
       updateBudget,
       resetAlert,
     }),
@@ -259,6 +278,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       isHydrated,
       addTransaction,
       deleteTransaction,
+      clearTransactions,
       updateBudget,
       resetAlert,
     ],

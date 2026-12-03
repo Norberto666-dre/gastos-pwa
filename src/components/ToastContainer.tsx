@@ -12,10 +12,10 @@ import { useToast } from "@/context/ToastContext";
 import type { ToastVariant } from "@/lib/types";
 
 const VARIANT_STYLES: Record<ToastVariant, string> = {
-  success: "bg-emerald-600 text-white ring-emerald-700/20",
-  warning: "bg-amber-400 text-amber-950 ring-amber-500/30",
-  danger: "bg-red-600 text-white ring-red-700/20",
-  info: "bg-slate-800 text-white ring-slate-900/20",
+  success: "bg-brand text-on-brand ring-black/10",
+  warning: "bg-amber text-[#2a1c00] ring-black/10",
+  danger: "bg-clay text-white ring-black/10",
+  info: "bg-ink text-paper ring-black/10",
 };
 
 const VARIANT_ICONS: Record<ToastVariant, typeof CheckCircle2> = {

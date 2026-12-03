@@ -1,15 +1,11 @@
 "use client";
 
+import { useRef, useState, type FormEvent } from "react";
 import {
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
-import {
-  ArrowDownCircle,
-  ArrowUpCircle,
-  CircleDollarSign,
+  ArrowDownLeft,
+  ArrowUpRight,
   Loader2,
+  LockKeyhole,
   Plus,
 } from "lucide-react";
 
@@ -18,12 +14,24 @@ import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
 } from "@/lib/constants";
+import {
+  CATEGORY_ICONS,
+  CATEGORY_SHORT_LABELS,
+} from "@/lib/category-style";
 import type {
   Category,
   TransactionField,
   TransactionInputErrors,
   TransactionType,
 } from "@/lib/types";
+
+interface TransactionFormProps {
+  onSuccess?: () => void;
+  autoFocus?: boolean;
+  showHelper?: boolean;
+}
+
+const QUICK_AMOUNTS = [50, 100, 200, 500];
 
 function getCategories(type: TransactionType) {
   return type === "ingreso" ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -33,7 +41,11 @@ function getFirstCategory(type: TransactionType): Category {
   return getCategories(type)[0].value;
 }
 
-export function TransactionForm() {
+export function TransactionForm({
+  onSuccess,
+  autoFocus = false,
+  showHelper = true,
+}: TransactionFormProps) {
   const { addTransaction } = useFinance();
   const [type, setType] = useState<TransactionType>("gasto");
   const [concept, setConcept] = useState("");
@@ -45,6 +57,7 @@ export function TransactionForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const conceptRef = useRef<HTMLInputElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
   const categories = getCategories(type);
 
   const clearFieldError = (field: TransactionField) => {
@@ -89,7 +102,12 @@ export function TransactionForm() {
       setAmount("");
       setCategory(getFirstCategory(type));
       setErrors({});
-      requestAnimationFrame(() => conceptRef.current?.focus());
+
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        requestAnimationFrame(() => conceptRef.current?.focus());
+      }
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -97,174 +115,212 @@ export function TransactionForm() {
   };
 
   return (
-    <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-2">
-        <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
-          Registrar movimiento
-        </h2>
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <div
+        role="group"
+        aria-label="Tipo de movimiento"
+        className="grid grid-cols-2 gap-1 rounded-full border border-line bg-surface-2/70 p-1"
+      >
+        <button
+          type="button"
+          onClick={() => handleTypeChange("gasto")}
+          aria-pressed={type === "gasto"}
+          className={`flex h-10 items-center justify-center gap-2 rounded-full text-sm font-bold transition ${
+            type === "gasto"
+              ? "bg-surface text-clay shadow-sm"
+              : "text-muted hover:text-ink"
+          }`}
+        >
+          <ArrowDownLeft className="h-4 w-4" aria-hidden="true" />
+          Gasto
+        </button>
+        <button
+          type="button"
+          onClick={() => handleTypeChange("ingreso")}
+          aria-pressed={type === "ingreso"}
+          className={`flex h-10 items-center justify-center gap-2 rounded-full text-sm font-bold transition ${
+            type === "ingreso"
+              ? "bg-surface text-brand shadow-sm"
+              : "text-muted hover:text-ink"
+          }`}
+        >
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          Ingreso
+        </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
-        <div
-          role="group"
-          aria-label="Tipo de movimiento"
-          className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-slate-800"
+      <div className="rounded-2xl border border-line bg-surface-2/45 px-4 py-4 text-center">
+        <label
+          htmlFor="amount-input"
+          className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted"
         >
-          <button
-            type="button"
-            onClick={() => handleTypeChange("gasto")}
-            aria-pressed={type === "gasto"}
-            className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
-              type === "gasto"
-                ? "bg-white text-red-600 shadow-sm dark:bg-slate-700 dark:text-red-300"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-            }`}
-          >
-            <ArrowDownCircle className="h-4 w-4" aria-hidden="true" />
-            Gasto
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTypeChange("ingreso")}
-            aria-pressed={type === "ingreso"}
-            className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition ${
-              type === "ingreso"
-                ? "bg-white text-emerald-600 shadow-sm dark:bg-slate-700 dark:text-emerald-300"
-                : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
-            }`}
-          >
-            <ArrowUpCircle className="h-4 w-4" aria-hidden="true" />
-            Ingreso
-          </button>
-        </div>
-
-        <div>
-          <label
-            htmlFor="concept-input"
-            className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-          >
-            Concepto
-          </label>
+          Monto (MXN)
+        </label>
+        <div className="mt-1 flex items-baseline justify-center gap-1">
+          <span className="font-display text-2xl text-muted" aria-hidden="true">
+            $
+          </span>
           <input
-            ref={conceptRef}
-            id="concept-input"
-            name="concept"
-            type="text"
-            maxLength={60}
-            value={concept}
+            ref={amountRef}
+            id="amount-input"
+            name="amount"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputMode="decimal"
+            value={amount}
+            autoFocus={autoFocus}
             onChange={(event) => {
-              setConcept(event.target.value);
-              clearFieldError("concept");
+              setAmount(event.target.value);
+              clearFieldError("amount");
             }}
-            placeholder="Ej. Pasaje al centro"
-            aria-invalid={errors.concept ? true : undefined}
-            aria-describedby={errors.concept ? "concept-error" : undefined}
-            className="h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            placeholder="0.00"
+            aria-invalid={errors.amount ? true : undefined}
+            aria-describedby={errors.amount ? "amount-error" : undefined}
+            className="w-full max-w-[220px] rounded-lg bg-transparent text-center font-display text-[2.6rem] font-semibold leading-none tracking-tight text-ink outline-none tabular-nums placeholder:text-muted/45 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
           />
-          {errors.concept ? (
-            <p
-              id="concept-error"
-              role="alert"
-              className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
-            >
-              {errors.concept}
-            </p>
-          ) : null}
         </div>
+        <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+          {QUICK_AMOUNTS.map((quickAmount) => {
+            const isActive = Number(amount) === quickAmount;
 
-        <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
-          <div className="min-w-0">
-            <label
-              htmlFor="amount-input"
-              className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-            >
-              Monto (MXN)
-            </label>
-            <div className="relative">
-              <CircleDollarSign
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                id="amount-input"
-                name="amount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => {
-                  setAmount(event.target.value);
+            return (
+              <button
+                key={quickAmount}
+                type="button"
+                onClick={() => {
+                  setAmount(String(quickAmount));
                   clearFieldError("amount");
                 }}
-                placeholder="0.00"
-                aria-invalid={errors.amount ? true : undefined}
-                aria-describedby={errors.amount ? "amount-error" : undefined}
-                className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-            </div>
-            {errors.amount ? (
-              <p
-                id="amount-error"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
+                aria-pressed={isActive}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                  isActive
+                    ? "border-brand bg-brand text-on-brand"
+                    : "border-line bg-surface text-muted hover:border-brand/50 hover:text-ink"
+                }`}
               >
-                {errors.amount}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="min-w-0">
-            <label
-              htmlFor="category-input"
-              className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300"
-            >
-              Categoría
-            </label>
-            <select
-              id="category-input"
-              name="category"
-              value={category}
-              onChange={(event) => {
-                setCategory(event.target.value as Category);
-                clearFieldError("category");
-              }}
-              aria-invalid={errors.category ? true : undefined}
-              aria-describedby={errors.category ? "category-error" : undefined}
-              className="h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              {categories.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {errors.category ? (
-              <p
-                id="category-error"
-                role="alert"
-                className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400"
-              >
-                {errors.category}
-              </p>
-            ) : null}
-          </div>
+                ${quickAmount}
+              </button>
+            );
+          })}
         </div>
+        {errors.amount ? (
+          <p
+            id="amount-error"
+            role="alert"
+            className="mt-2 text-xs font-semibold text-clay"
+          >
+            {errors.amount}
+          </p>
+        ) : null}
+      </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+      <div>
+        <label
+          htmlFor="concept-input"
+          className="mb-1.5 block text-xs font-bold text-ink"
         >
-          {isSubmitting ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Plus className="h-4 w-4" aria-hidden="true" />
-          )}
-          {type === "gasto" ? "Registrar gasto" : "Registrar ingreso"}
-        </button>
-      </form>
-    </section>
+          Concepto
+        </label>
+        <input
+          ref={conceptRef}
+          id="concept-input"
+          name="concept"
+          type="text"
+          maxLength={60}
+          value={concept}
+          onChange={(event) => {
+            setConcept(event.target.value);
+            clearFieldError("concept");
+          }}
+          placeholder="Ej. Pasaje al centro"
+          aria-invalid={errors.concept ? true : undefined}
+          aria-describedby={errors.concept ? "concept-error" : undefined}
+          className="field"
+        />
+        {errors.concept ? (
+          <p
+            id="concept-error"
+            role="alert"
+            className="mt-1.5 text-xs font-semibold text-clay"
+          >
+            {errors.concept}
+          </p>
+        ) : null}
+      </div>
+
+      <div>
+        <span className="mb-2 block text-xs font-bold text-ink">Categoría</span>
+        <div
+          role="group"
+          aria-label="Categoría"
+          className="grid grid-cols-2 gap-2"
+        >
+          {categories.map((option) => {
+            const Icon = CATEGORY_ICONS[option.value];
+            const isActive = category === option.value;
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  setCategory(option.value);
+                  clearFieldError("category");
+                }}
+                aria-pressed={isActive}
+                className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-semibold transition ${
+                  isActive
+                    ? "border-brand bg-brand-soft text-ink"
+                    : "border-line bg-surface text-muted hover:border-brand/40 hover:text-ink"
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                    isActive
+                      ? "bg-brand text-on-brand"
+                      : "bg-surface-2 text-muted"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 truncate">
+                  {CATEGORY_SHORT_LABELS[option.value]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        {errors.category ? (
+          <p
+            id="category-error"
+            role="alert"
+            className="mt-1.5 text-xs font-semibold text-clay"
+          >
+            {errors.category}
+          </p>
+        ) : null}
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="btn-primary h-12 w-full text-[0.95rem]"
+      >
+        {isSubmitting ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        )}
+        {type === "gasto" ? "Registrar gasto" : "Registrar ingreso"}
+      </button>
+
+      {showHelper ? (
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-muted">
+          <LockKeyhole className="h-3 w-3" aria-hidden="true" />
+          Se guarda solo en este dispositivo
+        </p>
+      ) : null}
+    </form>
   );
 }

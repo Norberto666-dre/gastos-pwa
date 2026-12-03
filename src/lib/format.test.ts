@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatMoney, formatPercent } from "./format";
+import {
+  formatDate,
+  formatDayHeading,
+  formatMoney,
+  formatMoneyShort,
+  formatPercent,
+  formatTime,
+} from "./format";
 import { getBudgetAlertContent } from "./notifications";
 
 describe("formatMoney", () => {
@@ -21,9 +28,44 @@ describe("formatPercent", () => {
   });
 });
 
+describe("formatMoneyShort", () => {
+  it("formatea sin decimales", () => {
+    expect(formatMoneyShort(1600)).toContain("1,600");
+    expect(formatMoneyShort(1600)).not.toContain(".00");
+  });
+});
+
 describe("formatDate", () => {
   it("devuelve un texto seguro si la fecha es inválida", () => {
     expect(formatDate("no-es-fecha")).toBe("Fecha no disponible");
+  });
+});
+
+describe("formatTime", () => {
+  it("devuelve una hora legible y vacío si es inválida", () => {
+    const iso = new Date(2026, 11, 3, 15, 30).toISOString();
+
+    expect(formatTime(iso)).toMatch(/3:30|15:30/);
+    expect(formatTime("no-es-fecha")).toBe("");
+  });
+});
+
+describe("formatDayHeading", () => {
+  const now = new Date(2026, 11, 3, 12);
+
+  it("nombra Hoy y Ayer", () => {
+    expect(formatDayHeading(new Date(2026, 11, 3, 8).toISOString(), now)).toBe(
+      "Hoy",
+    );
+    expect(formatDayHeading(new Date(2026, 11, 2, 8).toISOString(), now)).toBe(
+      "Ayer",
+    );
+  });
+
+  it("usa una fecha larga para días anteriores", () => {
+    expect(
+      formatDayHeading(new Date(2026, 11, 1, 8).toISOString(), now),
+    ).toMatch(/martes|1/i);
   });
 });
 

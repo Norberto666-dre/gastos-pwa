@@ -6,7 +6,11 @@ import { Bell, BellOff, BellRing, Loader2, Send } from "lucide-react";
 import { useToast } from "@/context/ToastContext";
 import { useNotifications } from "@/hooks/useNotifications";
 
-export function NotificationButton() {
+interface NotificationButtonProps {
+  compact?: boolean;
+}
+
+export function NotificationButton({ compact = false }: NotificationButtonProps) {
   const { permission, requestPermission, sendTestNotification } =
     useNotifications();
   const { showToast } = useToast();
@@ -52,65 +56,129 @@ export function NotificationButton() {
     }
   };
 
-  if (permission === "unsupported") {
+  if (compact) {
+    const isDenied = permission === "denied";
+    const isGranted = permission === "granted";
+    const label =
+      permission === "unsupported"
+        ? "Notificaciones no disponibles"
+        : isDenied
+          ? "Alertas bloqueadas en el navegador"
+          : isGranted
+            ? "Probar alerta de presupuesto"
+            : "Activar alertas de presupuesto";
+
     return (
       <button
         type="button"
-        disabled
-        className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400"
+        onClick={
+          isGranted ? handleTest : isDenied || permission === "unsupported" ? undefined : handleActivate
+        }
+        disabled={isBusy || permission === "unsupported" || isDenied}
+        aria-label={label}
+        title={label}
+        className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+          isDenied ? "text-amber" : isGranted ? "text-brand" : "text-muted"
+        }`}
       >
-        <BellOff className="h-4 w-4" aria-hidden="true" />
-        Notificaciones no disponibles
+        {isBusy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : isDenied ? (
+          <BellOff className="h-4 w-4" aria-hidden="true" />
+        ) : isGranted ? (
+          <BellRing className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Bell className="h-4 w-4" aria-hidden="true" />
+        )}
+        {isGranted ? (
+          <span
+            className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-amber"
+            aria-hidden="true"
+          />
+        ) : null}
       </button>
+    );
+  }
+
+  if (permission === "unsupported") {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-2/60 p-4">
+        <BellOff className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+        <div>
+          <p className="text-sm font-semibold text-ink">
+            Notificaciones no disponibles
+          </p>
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            Este navegador no permite alertas del sistema. La app funciona igual.
+          </p>
+        </div>
+      </div>
     );
   }
 
   if (permission === "denied") {
     return (
-      <span className="inline-flex min-h-11 max-w-xs items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium leading-4 text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
-        <BellOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Alertas bloqueadas. Actívalas en la configuración del navegador.
-      </span>
+      <div className="flex items-start gap-3 rounded-2xl border border-amber/30 bg-amber-soft p-4">
+        <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-amber" aria-hidden="true" />
+        <div>
+          <p className="text-sm font-semibold text-ink">Alertas bloqueadas</p>
+          <p className="mt-0.5 text-xs leading-5 text-muted">
+            Actívalas desde la configuración del sitio en tu navegador. La app
+            sigue funcionando sin alertas.
+          </p>
+        </div>
+      </div>
     );
   }
 
   if (permission === "granted") {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300">
-          <BellRing className="h-4 w-4" aria-hidden="true" />
-          Alertas activas
-        </span>
+      <div className="space-y-3">
+        <div className="flex items-center gap-3 rounded-2xl border border-brand/25 bg-brand-soft p-4">
+          <BellRing className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold text-ink">Alertas activas</p>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              Te avisaremos al llegar al 80 % de tu presupuesto.
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={handleTest}
           disabled={isBusy}
-          className="inline-flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="btn-ghost w-full"
         >
           {isBusy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
             <Send className="h-4 w-4" aria-hidden="true" />
           )}
-          Probar notificación
+          Enviar notificación de prueba
         </button>
       </div>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleActivate}
-      disabled={isBusy}
-      className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-semibold text-emerald-700 shadow-sm transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:cursor-wait disabled:opacity-60 dark:border-emerald-500/20 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-    >
-      {isBusy ? (
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        <Bell className="h-4 w-4" aria-hidden="true" />
-      )}
-      Activar alertas de presupuesto
-    </button>
+    <div className="space-y-3">
+      <button
+        type="button"
+        onClick={handleActivate}
+        disabled={isBusy}
+        className="btn-primary w-full"
+      >
+        {isBusy ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Bell className="h-4 w-4" aria-hidden="true" />
+        )}
+        Activar alertas de presupuesto
+      </button>
+      <p className="text-xs leading-5 text-muted">
+        El navegador pedirá permiso una sola vez. Puedes desactivarlas cuando
+        quieras desde la configuración del sitio.
+      </p>
+    </div>
   );
 }

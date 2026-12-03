@@ -5,7 +5,11 @@ import { useEffect, useRef } from "react";
 import { useToast } from "@/context/ToastContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
-export function ConnectionStatus() {
+interface ConnectionStatusProps {
+  compact?: boolean;
+}
+
+export function ConnectionStatus({ compact = false }: ConnectionStatusProps) {
   const isOnline = useOnlineStatus();
   const { showToast } = useToast();
   const previousStatus = useRef<boolean | null>(null);
@@ -28,25 +32,38 @@ export function ConnectionStatus() {
     );
   }, [isOnline, showToast]);
 
+  if (compact) {
+    return (
+      <span
+        role="status"
+        aria-live="polite"
+        title={isOnline ? "En línea" : "Modo offline"}
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface"
+      >
+        <span
+          className={`h-2.5 w-2.5 rounded-full ${
+            isOnline ? "bg-brand motion-safe:pulse-soft" : "bg-amber"
+          }`}
+          aria-hidden="true"
+        />
+        <span className="sr-only">{isOnline ? "En línea" : "Modo offline"}</span>
+      </span>
+    );
+  }
+
   return (
     <span
       role="status"
       aria-live="polite"
-      className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition-colors ${
-        isOnline
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-300"
-          : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300"
-      }`}
+      className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted"
     >
       <span
-        className={`relative flex h-2 w-2 rounded-full ${
-          isOnline
-            ? "bg-emerald-500 motion-safe:animate-pulse"
-            : "bg-amber-500"
+        className={`h-2 w-2 rounded-full ${
+          isOnline ? "bg-brand motion-safe:pulse-soft" : "bg-amber"
         }`}
         aria-hidden="true"
       />
-      {isOnline ? "En línea" : "Modo Offline"}
+      {isOnline ? "En línea" : "Modo offline"}
     </span>
   );
 }

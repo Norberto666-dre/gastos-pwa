@@ -7,8 +7,8 @@ export const DEFAULT_BUDGET = 2000;
 export const CURRENCY = "MXN";
 
 export const APP_TITLE = "Mi Cartera";
-export const MANIFEST_NAME = "Gestión de Gastos";
-export const MANIFEST_SHORT_NAME = "Mis Gastos";
+export const MANIFEST_NAME = "Mi Cartera";
+export const MANIFEST_SHORT_NAME = "Mi Cartera";
 
 export const EXPENSE_CATEGORIES = [
   { value: "transporte", label: "Transporte" },

@@ -64,3 +64,5 @@ export type NotificationPermissionState =
   | "default"
   | "granted"
   | "denied";
+
+export type ViewId = "resumen" | "movimientos" | "analisis" | "ajustes";

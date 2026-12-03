@@ -1,10 +1,11 @@
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `gastos-static-${VERSION}`;
 const RUNTIME_CACHE = `gastos-runtime-${VERSION}`;
 const PRECACHE_URLS = [
   "/",
   "/offline.html",
   "/manifest.webmanifest",
+  "/logo-abaco.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
@@ -75,7 +76,8 @@ self.addEventListener("fetch", (event) => {
 
   if (
     url.pathname.startsWith("/_next/static/") ||
-    url.pathname.startsWith("/icons/")
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/logo-abaco.svg"
   ) {
     event.respondWith(
       caches.match(request).then(
@@ -171,7 +173,8 @@ self.addEventListener("message", (event) => {
     );
   }
 
-  if (data.type === "TEST_NOTIFICATION") {    event.waitUntil(
+  if (data.type === "TEST_NOTIFICATION") {
+    event.waitUntil(
       self.registration.showNotification("🔔 Alertas activas", {
         body: "Las notificaciones de presupuesto están funcionando.",
         icon: "/icons/icon-192.png",
